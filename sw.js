@@ -1,5 +1,5 @@
 // Gerado por build.mjs a partir de tools/sw.template.js. Não edite app/sw.js.
-const CACHE = 'treino-2df4bcb5de'
+const CACHE = 'treino-cc73dd6918'
 const FILES = ["./","app.js","boot.js","core.wasm","fonts/archivo.woff2","icons/icon-180.png","icons/icon-192.png","manifest.webmanifest","style.css"]
 
 self.addEventListener('install', (e) => {
