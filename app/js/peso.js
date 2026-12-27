@@ -5,19 +5,24 @@ import { line } from './charts.js'
 import { render, sub } from './main.js'
 
 let range, setting, measure = null, shown = 30
-const TABS = [['grafico', 'Gráfico'], ['numeros', 'Números'], ['medidas', 'Medidas'], ['registros', 'Registros']]
+const TABS = () => (S.prefs.training ? [['grafico', 'Gráfico'], ['numeros', 'Números'], ['medidas', 'Medidas'], ['registros', 'Registros']] : [['registros', 'Registros'], ['numeros', 'Números']])
 export const figure = (id, label, tall) => html`<figure class="chart ${tall ? 'tall' : ''}" id="${id}"><p class="readout"></p><svg role="img" aria-label="${label}"></svg></figure>`
 const bmiLabel = (b) => (b < 18.5 ? 'abaixo do peso' : b < 25 ? 'faixa normal' : b < 30 ? 'sobrepeso' : 'obesidade')
 
-export function peso() {
-  // O período escolhido aqui vale até mudar o padrão em Ajustes.
+// O período escolhido na tela vale até mudar o padrão em Ajustes.
+const periods = () => {
   if (setting !== S.prefs.period) range = setting = S.prefs.period
+  return chips('periodo', [['30', '30 dias'], ['90', '90 dias'], ['365', '1 ano'], ['0', 'Tudo']], range, 'Período')
+}
+export const noWeights = () => html`<section class="card"><h2>Nenhuma pesagem ainda</h2><p class="dim">Registre a primeira ou traga o histórico do app antigo.</p><button class="btn wide" data-do="pesar">Registrar peso</button><button class="btn alt wide" data-do="importar">Importar histórico</button></section>`
+
+export function peso() {
   const tab = sub('peso'), w = weightStats()
   const right = tab === 'medidas' ? html`<button class="link" data-do="medir">Anotar</button>` : html`<button class="link" data-do="pesar">Registrar</button>`
   const body = tab === 'medidas' ? measures()
-    : !w ? html`<section class="card"><h2>Nenhuma pesagem ainda</h2><p class="dim">Registre a primeira ou traga o histórico do app antigo.</p><button class="btn wide" data-do="pesar">Registrar peso</button><button class="btn alt wide" data-do="importar">Importar histórico</button></section>`
+    : !w ? noWeights()
     : { grafico: chart, numeros: numbers, registros: log }[tab](w)
-  return html`${top('Peso', { view: 'peso', tabs: TABS, sub: tab, right })}${body}`
+  return html`${top('Peso', { view: 'peso', tabs: TABS(), sub: tab, right })}${body}`
 }
 function chart(w) {
   const week = w.perDay == null ? null : w.perDay * 7, there = w.missing != null && Math.abs(w.missing) < .05
@@ -28,18 +33,29 @@ function chart(w) {
       S.profile.goal && ['Previsão', there ? 'Na meta' : w.eta ? shortDate(w.lastDay + w.eta) : '–']])}
     ${week == null && html`<p class="dim">O ritmo aparece com 3 pesagens ao longo de uma semana.</p>`}
   </section><section class="card">
-    ${chips('periodo', [['30', '30 dias'], ['90', '90 dias'], ['365', '1 ano'], ['0', 'Tudo']], range, 'Período')}
+    ${periods()}
     ${figure('c-peso', 'Peso ao longo do tempo', true)}</section>`
+}
+/** Os dois gráficos dos programas originais: 'media' vem do Peso.html, 'tendencia' do app_peso.py. */
+export function trend(w, kind) {
+  const media = kind === 'media'
+  return html`<section class="card">
+    ${stats([['Último peso', kg1(w.last) + ' kg'], [`Média (${S.prefs.avg} dias)`, kg1(w.mean) + ' kg'], w.perDay != null && ['Por semana', signed(w.perDay * 7) + ' kg']])}</section>
+  <section class="card">${periods()}<h2>${media ? 'Peso e média móvel' : 'Desempenho do peso e tendência'}</h2>
+    ${figure(media ? 'c-peso' : 'c-tendencia', 'Peso diário e média móvel ao longo do tempo', true)}
+    <p class="key">${(S.prefs.dots || !media) && html`<i class="k-dot ${media ? '' : 'joined'}"></i>Peso diário `}<i class="k-line"></i>Média móvel (${S.prefs.avg}d)</p></section>`
 }
 function numbers(w) {
   const d = (n) => { const v = w.delta(n); return v == null ? null : signed(v) + ' kg' }
   const many = S.weights.length > 1
   const block = (title, rows) => { const r = rows.filter((x) => x[1]); return r.length > 0 && html`<section class="card"><h2>${title}</h2><dl>${r.map(([a, b, c]) => html`<div><dt>${a}${c && html`<small>${c}</small>`}</dt><dd>${b}</dd></div>`)}</dl></section>` }
-  return html`${block('Variação da média', [['Em 7 dias', d(7)], ['Em 30 dias', d(30)], ['Em 90 dias', d(90)], [`Desde ${shortDate(w.days[0])}`, many && signed(w.last - w.first) + ' kg']])}
+  const there = w.missing != null && Math.abs(w.missing) < .05
+  return html`${!S.prefs.training && S.profile.goal && block('Meta', [['Meta', num(S.profile.goal) + ' kg'], ['Falta na média', there ? 'Na meta' : kg1(Math.abs(w.missing)) + ' kg'], ['Previsão', !there && w.eta && shortDate(w.lastDay + w.eta)]])}
+  ${block('Variação da média', [['Em 7 dias', d(7)], ['Em 30 dias', d(30)], ['Em 90 dias', d(90)], [`Desde ${shortDate(w.days[0])}`, many && signed(w.last - w.first) + ' kg']])}
   ${block('Marcas', [['Última pesagem', kgIn(w.last) + ' kg', shortDate(w.lastDay)], ['Menor peso', many && kg1(w.min) + ' kg'], ['Maior peso', many && kg1(w.max) + ' kg'], ['IMC', w.bmi && num(Math.round(w.bmi * 10) / 10), w.bmi && bmiLabel(w.bmi)]])}
   ${!w.bmi && html`<section class="card"><p class="dim">Informe sua altura para ver o IMC.</p><button class="btn alt wide" data-do="ajuste" data-id="perfil">Informar altura</button></section>`}`
 }
-function measures() {
+export function measures() {
   const have = MEASURES.filter(([k]) => S.measures.some((m) => m[k]))
   if (!have.length) return html`<section class="card"><h2>Medidas do corpo</h2><p class="dim">Cintura, braço, coxa ou gordura corporal. Uma vez por mês basta para ver diferença.</p><button class="btn wide" data-do="medir">Anotar medidas</button></section>`
   if (!have.some(([k]) => k === measure)) measure = have[0][0]
@@ -59,21 +75,21 @@ function log() {
   })}</ul>${all.length > shown && html`<button class="btn alt wide" data-do="maisPesos">Mostrar mais</button>`}</section>`
 }
 export function mountPeso() {
-  const w = weightStats()
-  if (w && $('#c-peso')) {
+  const w = weightStats(), media = $('#c-peso'), fig = media || $('#c-tendencia')
+  if (w && fig) {
     const days = Number(range)
     const from = days ? Math.max(w.days[0], today() - days) : w.days[0]
     let i = w.days.findIndex((d) => d >= from)
     if (i < 0) i = w.days.length - 1
     const x0 = w.days[i], last = w.lastDay
-    // Espaço livre à direita do último ponto, como no Peso.html, agora com a projeção.
-    const x1 = last + (S.prefs.proj ? Math.max(6, Math.round((last - x0) * .35)) : Math.max(1, Math.round((last - x0) * .03)))
-    const reach = w.eta ? Math.min(x1, last + w.eta) : x1
-    line($('#c-peso'), {
+    // Como no Peso.html, sobram tantos dias à direita quanto os já vividos: o último ponto fica no centro.
+    const x1 = media ? last + Math.max(6, last - x0) : last
+    const reach = Math.min(x1, last + (w.eta || Infinity), last + Math.max(6, Math.round((last - x0) * .35)))
+    line(fig, {
       pts: w.days.slice(i).map((d, j) => [d, w.kg[i + j]]), avg: w.days.slice(i).map((d, j) => [d, w.avg[i + j]]),
-      goal: S.prefs.goalLine ? S.profile.goal : null, dots: S.prefs.dots, x0, x1, fmt: (v) => num(v),
-      proj: S.prefs.proj && w.perDay != null && today() - last < 21 ? [[last, w.mean], [reach, w.mean + w.perDay * (reach - last)]] : null,
-      rest: `Linha: média de ${S.prefs.avg} dias`, read: (j) => `${shortDate(w.days[i + j])}: ${kgIn(w.kg[i + j])} kg, média ${kg1(w.avg[i + j])}`,
+      goal: S.prefs.goalLine ? S.profile.goal : null, dots: S.prefs.dots || !media, joined: !media, x0, x1, fmt: (v) => num(v),
+      proj: media && S.prefs.proj && w.perDay != null && today() - last < 21 ? [[last, w.mean], [reach, w.mean + w.perDay * (reach - last)]] : null,
+      rest: S.prefs.training ? `Linha: média de ${S.prefs.avg} dias` : '', read: (j) => `${shortDate(w.days[i + j])}: ${kgIn(w.kg[i + j])} kg, média ${kg1(w.avg[i + j])}`,
     })
   }
   if (measure && $('#c-medida')) {

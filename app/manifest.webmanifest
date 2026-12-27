@@ -1,5 +1,5 @@
 {
-  "name": "Ferro", "short_name": "Ferro", "description": "Peso e treino", "lang": "pt-BR",
+  "name": "Ferro", "short_name": "Ferro", "description": "Controle de peso", "lang": "pt-BR",
   "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
   "background_color": "#ffffff", "theme_color": "#ffffff",
   "icons": [

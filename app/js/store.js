@@ -5,7 +5,7 @@ import { dayNum, iso, toast } from './ui.js'
 
 /** Preferências: o primeiro valor de cada lista é o padrão. */
 export const OPTIONS = {
-  theme: ['auto', 'light', 'dark'], accent: ['laranja', 'vermelho', 'rosa', 'roxo', 'azul', 'verde', 'grafite'],
+  training: [false, true], theme: ['auto', 'light', 'dark'], accent: ['laranja', 'vermelho', 'rosa', 'roxo', 'azul', 'verde', 'grafite'],
   size: ['normal', 'pequeno', 'grande', 'maior'], dense: [false, true], start: ['hoje', 'peso', 'treino', 'evolucao'],
   sunday: [false, true], weekGoal: [0, 1, 2, 3, 4, 5, 6, 7], spark: [true, false],
   period: ['90', '30', '365', '0'], avg: [7, 14, 30], dots: [true, false], goalLine: [true, false], proj: [true, false],

@@ -1,5 +1,6 @@
 import { S, save, change, replaceAll, reset, readImport, mergeWeights, cleanPrefs } from './store.js'
 import { html, paint, $, $$, act, num, parse, iso, dayNum, today, sheet, toast, plural } from './ui.js'
+import { TRAINING_CARDS } from './hoje.js'
 import { render } from './main.js'
 
 const ALL_PLATES = [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1]
@@ -26,24 +27,25 @@ const named = (key) => NAMES[key].find(([v]) => v === S.prefs[key])[1]
 
 /** Cada página: [título, resumo mostrado na lista, conteúdo] */
 const PAGES = {
-  perfil: ['Perfil e metas', () => [S.profile.goal && `Meta ${num(S.profile.goal)} kg`, S.prefs.weekGoal > 0 && `${S.prefs.weekGoal} por semana`].filter(Boolean).join(', ') || 'Sem metas', () => html`
+  perfil: ['Perfil e metas', () => [S.profile.goal && `Meta ${num(S.profile.goal)} kg`, S.prefs.training && S.prefs.weekGoal > 0 && `${S.prefs.weekGoal} por semana`].filter(Boolean).join(', ') || 'Sem metas', () => html`
     ${field('goal', 'Meta de peso (kg)', 20, 400, 'Sem meta')}${field('height', 'Altura (cm)', 100, 250, 'Para o IMC')}
-    ${choice('prefs', 'weekGoal', 'Dias de treino por semana', [[0, 'Sem meta'], ...[1, 2, 3, 4, 5, 6, 7].map((n) => [n, n])])}`],
+    ${S.prefs.training && choice('prefs', 'weekGoal', 'Dias de treino por semana', [[0, 'Sem meta'], ...[1, 2, 3, 4, 5, 6, 7].map((n) => [n, n])])}`],
   aparencia: ['Aparência', () => `${named('accent')}, ${named('theme').toLowerCase()}`, () => html`
     ${choice('prefs', 'theme', 'Tema', NAMES.theme)}${choice('prefs', 'accent', 'Cor', NAMES.accent)}
     ${choice('prefs', 'size', 'Tamanho do texto', [['pequeno', 'Pequeno'], ['normal', 'Normal'], ['grande', 'Grande'], ['maior', 'Maior']])}
     ${toggle('dense', 'Layout compacto', 'Menos espaço entre as coisas')}
     <button type="button" class="btn alt wide" data-reset="theme accent size dense">Voltar ao padrão</button>`],
   hoje: ['Início', () => `Abre em ${named('start')}`, () => html`
-    ${choice('prefs', 'start', 'Abrir o app em', NAMES.start)}
-    <div class="opt"><h3>Cartões da tela Hoje</h3>${S.prefs.cards.map((c, i) => html`<div class="switch"><button type="button" class="link" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Subir ${NAMES.cards[c.id]}">Subir</button><label><span>${NAMES.cards[c.id]}</span><input type="checkbox" role="switch" data-card="${i}" ${c.on ? 'checked' : ''}></label></div>`)}</div>
+    ${choice('prefs', 'start', 'Abrir o app em', NAMES.start.filter(([v]) => S.prefs.training || v !== 'treino'))}
+    <div class="opt"><h3>Cartões da tela Hoje</h3>${S.prefs.cards.map((c, i) => shown(c) && html`<div class="switch"><button type="button" class="link" data-up="${i}" ${S.prefs.cards.slice(0, i).some(shown) ? '' : 'disabled'} aria-label="Subir ${NAMES.cards[c.id]}">Subir</button><label><span>${NAMES.cards[c.id]}</span><input type="checkbox" role="switch" data-card="${i}" ${c.on ? 'checked' : ''}></label></div>`)}</div>
     ${toggle('spark', 'Gráfico no cartão de peso')}
-    ${choice('prefs', 'sunday', 'A semana começa', [[false, 'Segunda'], [true, 'Domingo']])}`],
+    ${choice('prefs', 'sunday', 'A semana começa', [[false, 'Segunda'], [true, 'Domingo']])}
+    ${toggle('training', 'Seção de treino', 'Rotinas, cardio e força. O que já foi registrado continua guardado.')}`],
   graficos: ['Gráficos', () => `Média de ${S.prefs.avg} dias`, () => html`
     ${choice('prefs', 'avg', 'Média do peso', [[7, '7 dias'], [14, '14 dias'], [30, '30 dias']], 'Janelas maiores deixam a linha mais lisa e mais lenta para reagir.')}
     ${choice('prefs', 'period', 'Período ao abrir', [['30', '30 dias'], ['90', '90 dias'], ['365', '1 ano'], ['0', 'Tudo']])}
     ${toggle('dots', 'Pesagens de cada dia')}${toggle('goalLine', 'Linha da meta')}${toggle('proj', 'Projeção')}
-    ${choice('prefs', 'targetSets', 'Séries por músculo na semana', [[0, 'Sem marca'], ...[10, 12, 15, 20].map((n) => [n, n])], 'A marca de referência em Evolução. 10 é comum para ganhar massa.')}`],
+    ${S.prefs.training && choice('prefs', 'targetSets', 'Séries por músculo na semana', [[0, 'Sem marca'], ...[10, 12, 15, 20].map((n) => [n, n])], 'A marca de referência em Evolução. 10 é comum para ganhar massa.')}`],
   treino: ['Treino', () => (S.profile.rest ? `Descanso ${time(S.profile.rest)}` : 'Sem descanso'), () => html`
     ${choice('profile', 'rest', 'Descanso entre séries', [0, 30, 45, 60, 90, 120, 150, 180, 240, 300].map((s) => [s, time(s)]))}
     <div class="opt">${toggle('sound', 'Som no fim do descanso')}${toggle('advance', 'Passar ao próximo exercício', 'Quando todas as séries estiverem feitas')}${toggle('prefill', 'Preencher com o último treino', 'Carga e repetições já vêm prontas')}${toggle('records', 'Avisar recordes na hora')}${toggle('awake', 'Manter a tela acesa')}</div>
@@ -54,7 +56,8 @@ const PAGES = {
     <div class="stack"><button type="button" class="btn wide" data-do="backup">Salvar backup</button><button type="button" class="btn alt wide" data-do="csv">Exportar pesos em CSV</button><button type="button" class="btn alt wide" data-do="importar">Importar</button></div>
     <button type="button" class="btn danger wide" data-do="apagarTudo">Apagar tudo</button>`],
 }
-const list = () => { const el = $('#settings'); if (el) paint(el, Object.entries(PAGES).map(([id, [title, now]]) => html`<li><button type="button" data-do="ajuste" data-id="${id}"><span class="grow">${title}</span><small>${now()}</small></button></li>`)) }
+const shown = (c) => S.prefs.training || !TRAINING_CARDS.includes(c.id)
+const list = () => { const el = $('#settings'); if (el) paint(el, Object.entries(PAGES).filter(([id]) => S.prefs.training || id !== 'treino').map(([id, [title, now]]) => html`<li><button type="button" data-do="ajuste" data-id="${id}"><span class="grow">${title}</span><small>${now()}</small></button></li>`)) }
 export function openSettings() { sheet('Ajustes', html`<ul class="log" id="settings"></ul>`); list() }
 const commit = () => { save(); render(); list() }
 
@@ -71,7 +74,7 @@ act.ajuste = (el) => {
       $$(`[data-set="${b.dataset.set}"]`, dlg).forEach((o) => o.setAttribute('aria-pressed', String(o === b)))
       commit()
     }
-    if (b.dataset.up) { const c = S.prefs.cards, i = +b.dataset.up; [c[i - 1], c[i]] = [c[i], c[i - 1]]; commit(); redraw() }
+    if (b.dataset.up) { const c = S.prefs.cards, i = +b.dataset.up, j = c.slice(0, i).findLastIndex(shown); [c[j], c[i]] = [c[i], c[j]]; commit(); redraw() }
     if (b.dataset.reset) { const base = cleanPrefs(); for (const k of b.dataset.reset.split(' ')) S.prefs[k] = base[k]; commit(); redraw() }
   })
   dlg.addEventListener('change', (e) => {
@@ -88,9 +91,10 @@ act.ajuste = (el) => {
       S.profile[key] = blank ? null : v
     } else return
     commit()
+    if (d.set === 'prefs.training') redraw()
   })
 }
-act.apagarTudo = () => sheet('Apagar tudo', html`<p class="big">Isto apaga ${plural(S.weights.length, 'pesagem', 'pesagens')}, ${plural(S.sessions.length, 'treino', 'treinos')}, as rotinas e os ajustes deste aparelho. Sem backup, não há como recuperar.</p><label class="field">Digite APAGAR para confirmar<input name="ok" autocapitalize="characters" autocorrect="off"></label>`, {
+act.apagarTudo = () => sheet('Apagar tudo', html`<p class="big">Isto apaga ${plural(S.weights.length, 'pesagem', 'pesagens')}, ${S.sessions.length > 0 && `${plural(S.sessions.length, 'treino', 'treinos')}, as rotinas `}e os ajustes deste aparelho. Sem backup, não há como recuperar.</p><label class="field">Digite APAGAR para confirmar<input name="ok" autocapitalize="characters" autocorrect="off"></label>`, {
   save: 'Apagar',
   onSave: (f) => { if (f.ok.value.trim().toUpperCase() !== 'APAGAR') return 'Digite APAGAR para confirmar.'; reset(); save(); $$('dialog [data-close]').forEach((b) => b.click()); render(); toast('Tudo apagado') },
 })

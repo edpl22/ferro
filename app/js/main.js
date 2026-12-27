@@ -7,19 +7,23 @@ import { treino, mountTreino, tick, awake } from './treino.js'
 import { evolucao, mountEvolucao } from './evolucao.js'
 
 const VIEWS = { hoje: [hoje, mountHoje], peso: [peso, mountPeso], treino: [treino, mountTreino], evolucao: [evolucao, mountEvolucao] }
-const SUBS = { hoje: [''], peso: ['grafico', 'numeros', 'medidas', 'registros'], treino: ['rotinas', 'historico'], evolucao: ['resumo', 'forca', 'musculos', 'frequencia'] }
+// Com a seção de treino ligada, Evolução mostra os treinos e os gráficos de peso ficam em Peso.
+const WITH = { hoje: [''], peso: ['grafico', 'numeros', 'medidas', 'registros'], treino: ['rotinas', 'historico'], evolucao: ['resumo', 'forca', 'musculos', 'frequencia'] }
+const WITHOUT = { hoje: [''], peso: ['registros', 'numeros'], evolucao: ['media', 'tendencia', 'medidas'] }
+const MOVED = { 'peso/grafico': 'evolucao/media', 'peso/medidas': 'evolucao/medidas' }
+const subs = () => (S.prefs.training ? WITH : WITHOUT)
 const chosen = {}, scroll = {}
 let current
 /** Aba escolhida em cada seção; fica lembrada ao sair e voltar. */
-export const sub = (name) => chosen[name] || SUBS[name][0]
+export const sub = (name) => (subs()[name].includes(chosen[name]) ? chosen[name] : subs()[name][0])
 function read(hash) {
-  const [name, tab] = hash.replace('#', '').split('/')
-  return VIEWS[name] ? [name, SUBS[name].includes(tab) ? tab : null] : ['hoje', null]
+  const path = hash.replace('#', ''), [name, tab] = ((!S.prefs.training && MOVED[path]) || path).split('/')
+  return Object.hasOwn(subs(), name) ? [name, subs()[name].includes(tab) ? tab : null] : ['hoje', null]
 }
 
 /** Aplica cor, tema e tamanho, e guarda uma cópia que boot.js lê antes da primeira pintura. */
-function look({ theme, accent, size, dense }) {
-  const p = { theme, accent, size, dense }
+function look({ theme, accent, size, dense, training }) {
+  const p = { theme, accent, size, dense, training }
   window.aparencia(p)
   try { localStorage.setItem('ferro-aparencia', JSON.stringify(p)) } catch { /* só atrasa a cor na abertura */ }
 }
@@ -51,6 +55,7 @@ document.addEventListener('click', (e) => {
 })
 addEventListener('hashchange', render)
 act.mais = () => {
+  if (!S.prefs.training) return act.pesar()
   const next = nextRoutine()
   menu('Registrar', [
     ['pesar', 'Peso'],

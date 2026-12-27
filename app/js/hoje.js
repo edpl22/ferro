@@ -11,13 +11,16 @@ const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 const CHECK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10.5 17 18.5 8"/></svg>`
 
 export function hoje() {
-  const on = S.prefs.cards.filter((c) => c.on)
+  const on = S.prefs.cards.filter((c) => c.on && (S.prefs.training || !TRAINING_CARDS.includes(c.id)))
   return html`${top('Hoje', { right: html`<button class="icon" data-do="ajustes" aria-label="Ajustes">${GEAR}</button>` })}
   ${isIOS && !standalone() && html`<section class="card"><h2>Instale antes de começar</h2><p class="dim">No Safari, toque em Compartilhar e em Adicionar à Tela de Início. O que for registrado aqui não passa para o app instalado.</p></section>`}
   ${on.map((c) => CARDS[c.id]())}
   ${!on.length && html`<section class="card"><p class="dim">Você escondeu todos os cartões.</p><button class="btn alt wide" data-do="ajuste" data-id="hoje">Escolher cartões</button></section>`}
   ${backupLine()}`
 }
+const week = (days, t, note, href) => html`<a class="card" href="${href}"><header><h2>Esta semana</h2><span class="dim">${note}</span></header>
+  <div class="days">${days.map((e) => html`<div class="${e.d === t ? 'now' : ''}"><span>${weekday(e.d)[0].toUpperCase()}</span><i class="${e.lift ? 'full' : e.run ? 'half' : ''}">${e.lift || e.run ? CHECK : fromNum(e.d).slice(8).replace(/^0/, '')}</i></div>`)}</div></a>`
+export const TRAINING_CARDS = ['treino', 'ultimo']
 const CARDS = {
   peso() {
     const w = weightStats(), last = S.weights.at(-1), prev = S.weights.at(-2), done = w?.lastDay === today()
@@ -40,9 +43,12 @@ const CARDS = {
       const d = first + i, k = fromNum(d)
       return { d, lift: S.sessions.some((s) => s.d === k), run: S.cardio.some((c) => c.d === k) }
     })
+    if (!S.prefs.training) {
+      const has = new Set(S.weights.map((w) => w.d)), k = days.filter((e) => has.has(fromNum(e.d))).length
+      return week(days.map((e) => ({ d: e.d, lift: has.has(fromNum(e.d)) })), t, k ? plural(k, 'pesagem', 'pesagens') : 'Nenhuma pesagem ainda', '#peso/registros')
+    }
     const n = days.filter((d) => d.lift || d.run).length
-    return html`<a class="card" href="#evolucao/frequencia"><header><h2>Esta semana</h2><span class="dim">${goal ? (n >= goal ? `Meta cumprida, ${n} de ${goal}` : `${n} de ${goal} dias`) : n ? plural(n, 'dia de treino', 'dias de treino') : 'Nenhum treino ainda'}</span></header>
-      <div class="days">${days.map((e) => html`<div class="${e.d === t ? 'now' : ''}"><span>${weekday(e.d)[0].toUpperCase()}</span><i class="${e.lift ? 'full' : e.run ? 'half' : ''}">${e.lift || e.run ? CHECK : fromNum(e.d).slice(8).replace(/^0/, '')}</i></div>`)}</div></a>`
+    return week(days, t, goal ? (n >= goal ? `Meta cumprida, ${n} de ${goal}` : `${n} de ${goal} dias`) : n ? plural(n, 'dia de treino', 'dias de treino') : 'Nenhum treino ainda', '#evolucao/frequencia')
   },
   meta() {
     const w = weightStats(), goal = S.profile.goal

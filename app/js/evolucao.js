@@ -1,8 +1,8 @@
-import { S, weekOf, weekStart, weeklySets, exHistory, exercise } from './store.js'
+import { S, weightStats, weekOf, weekStart, weeklySets, exHistory, exercise } from './store.js'
 import { html, paint, $, act, top, stats, chips, kg1, num, int, iso, dayNum, fromNum, today, shortDate, plural, sheet } from './ui.js'
 import { GROUPS } from './library.js'
 import { line, bars } from './charts.js'
-import { figure } from './peso.js'
+import { figure, trend, measures, noWeights, mountPeso } from './peso.js'
 import { tons } from './treino.js'
 import { render, sub } from './main.js'
 
@@ -12,7 +12,14 @@ let metric = 'carga', week = WEEKS - 1, group = '', span = '1'
 const dm = (d) => shortDate(d).split(' ').slice(0, 2).join(' ')
 const round = (v) => num(Math.round(v * 10) / 10)
 
+const WEIGHT_TABS = [['media', 'Média móvel'], ['tendencia', 'Tendência'], ['medidas', 'Medidas']]
+function weightCharts() {
+  const tab = sub('evolucao'), w = weightStats()
+  const right = tab === 'medidas' ? html`<button class="link" data-do="medir">Anotar</button>` : html`<button class="link" data-do="pesar">Registrar</button>`
+  return html`${top('Evolução', { view: 'evolucao', tabs: WEIGHT_TABS, sub: tab, right })}${tab === 'medidas' ? measures() : w ? trend(w, tab) : noWeights()}`
+}
 export function evolucao() {
+  if (!S.prefs.training) return weightCharts()
   const tab = sub('evolucao'), any = S.sessions.length + S.cardio.length > 0
   const right = tab === 'resumo' && any && html`<button class="link" data-do="tabela">Tabela</button>`
   const body = any ? { resumo: summary, forca: strength, musculos: muscles, frequencia: calendar }[tab]()
@@ -107,6 +114,7 @@ function calendar() {
 }
 
 export function mountEvolucao() {
+  if (!S.prefs.training) return mountPeso()
   if (!$('#c-semanas')) return
   const w = weekly(), [, get] = METRICS[metric], scale = metric === 'carga' ? 1000 : 1
   bars($('#c-semanas'), { data: w.map((e) => ({ label: dm(weekStart(e.week)), value: get(e) / scale })), fmt: num, selected: week, onSelect: (i) => { week = i; weekHead(w[i], i) } })

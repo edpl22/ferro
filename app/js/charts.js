@@ -60,7 +60,7 @@ function scrub(svg, xs, show, clear) {
  * Linha no tempo. pts: [[dia, valor]]; avg: segunda linha nos mesmos dias;
  * goal: meta horizontal; proj: [[dia, valor],[dia, valor]] pontilhado no futuro.
  */
-export function line(fig, { pts, avg, dots = true, goal, proj, x0, x1, fmt, read, rest }) {
+export function line(fig, { pts, avg, dots = true, joined, goal, proj, x0, x1, fmt, read, rest }) {
   const out = $('.readout', fig)
   const base = () => { out.textContent = rest || '' }
   base()
@@ -88,8 +88,11 @@ export function line(fig, { pts, avg, dots = true, goal, proj, x0, x1, fmt, read
     }
     if (proj) {
       add(svg, 'path', { class: 'proj', d: path(proj) })
-      add(svg, 'text', { class: 'mark', x: W - R, y: Y(proj[1][1]) + (proj[1][1] < proj[0][1] ? 18 : -10), 'text-anchor': 'end' }, 'projeção')
+      // Ao lado da ponta quando cabe; senão, encostado na borda, fora da linha.
+      const end = X(proj[1][0]), y = Y(proj[1][1]), fits = W - R - end > 72
+      add(svg, 'text', { class: 'mark', x: fits ? end + 7 : W - R, y: y + (fits ? 4 : proj[1][1] < proj[0][1] ? 18 : -10), 'text-anchor': fits ? 'start' : 'end' }, 'projeção')
     }
+    if (avg && joined) add(svg, 'path', { class: 'daily', d: path(pts) })
     if (avg && dots) for (const [d, v] of pts) add(svg, 'circle', { class: 'dot', cx: X(d), cy: Y(v), r: pts.length > 120 ? 1.8 : 3.2 })
     const main = avg || pts
     if (main.length > 1) add(svg, 'path', { class: 'area', d: `${path(main)}L${X(main.at(-1)[0])} ${H - B}L${X(main[0][0])} ${H - B}Z` })

@@ -1,6 +1,6 @@
 # Ferro
 
-App pessoal de peso e treino para iPhone. É um PWA: instala pela Tela de Início, abre em tela cheia e funciona sem internet. Os dados ficam só no aparelho.
+App pessoal de controle de peso para iPhone. A seção de treino existe, mas vem desligada (Ajustes, Início). É um PWA: instala pela Tela de Início, abre em tela cheia e funciona sem internet. Os dados ficam só no aparelho.
 
 ## Pastas
 

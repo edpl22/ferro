@@ -328,7 +328,7 @@ export function tick() {
 let lock
 export async function awake() {
   try {
-    if (S.active && S.prefs.awake && document.visibilityState === 'visible') { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen') }
+    if (S.active && S.prefs.training && S.prefs.awake && document.visibilityState === 'visible') { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen') }
     else { await lock?.release(); lock = null }
   } catch { /* bateria fraca ou sem suporte */ }
 }
