@@ -1,0 +1,1 @@
+{ "name": "ferro", "private": true, "type": "module", "scripts": { "build": "node build.mjs", "dev": "node tools/serve.mjs" }, "devDependencies": { "esbuild": "^0.25.0" } }

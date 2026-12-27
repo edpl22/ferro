@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ferro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ferro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1d20">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<script src="boot.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="view"></main>
+<div id="rest" hidden></div>
+<nav id="tabs" aria-label="Seções">
+  <a href="#hoje"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg><span>Hoje</span></a>
+  <a href="#peso"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path class="cut" d="M7.5 11a4.6 4.6 0 0 1 9 0zM12 11l1.8-2.6"/></svg><span>Peso</span></a>
+  <button type="button" data-do="mais" aria-label="Registrar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#treino"><svg viewBox="0 0 24 24"><path d="M5 7.5h3v9H5zM16 7.5h3v9h-3zM8 12h8M2.5 10v4M21.5 10v4"/></svg><span>Treino</span></a>
+  <a href="#evolucao"><svg viewBox="0 0 24 24"><path d="M4 13h4v7H4zM10 9h4v11h-4zM16 4h4v16h-4z"/></svg><span>Evolução</span></a>
+</nav>
+<div id="toast" role="status"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
